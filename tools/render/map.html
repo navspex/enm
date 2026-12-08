@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- map.html -- ENM viewer: one view of the three stores (relief, ground, aviation) drawn with the one ENM style
+     (enm-style.json beside this page, made by tools/make_style.py; the Austria look Dale approved 2026-12-07 12:49).
+     The top bar ("REFERENCE ONLY") and the credit bar are read from the style's metadata, never typed here (G003).
+     URL: ?lat=&lon=&z=&title=  optional &relief=&ground=&aviation= (store file names, default *-world.pmtiles);
+     &bare=1 hides the bars and the scale (picture tiles: bake.js; the app shows the credits itself).
+     Sets window.mapReady when drawn; map errors collect in window.mapErrors. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/maplibre-gl/dist/maplibre-gl.css">
+<script src="node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<script src="node_modules/pmtiles/dist/pmtiles.js"></script>
+<style>
+ html,body,#map{margin:0;height:100%;width:100%;font-family:-apple-system,Helvetica,Arial,sans-serif}
+ .bar{position:absolute;left:0;right:0;background:rgba(255,255,255,.88);color:#222;padding:5px 10px;font-size:12px;z-index:2}
+ #top{top:0;display:flex;justify-content:space-between;font-weight:600}
+ #top .ref{color:#b0201e;letter-spacing:.5px}
+ #bot{bottom:0;font-size:10.5px;color:#444}
+ .maplibregl-ctrl-bottom-right{bottom:26px}
+</style></head><body>
+<div id="top" class="bar"><span id="title"></span><span id="ref" class="ref"></span></div>
+<div id="map"></div>
+<div id="bot" class="bar"></div>
+<script>
+(async () => {
+ const q = new URLSearchParams(location.search);
+ document.getElementById('title').textContent = 'ENM · ' + (q.get('title') || 'World');
+ const proto = new pmtiles.Protocol();
+ // A relief tile the source does not have (open sea: Mapterhorn stores none) comes back from pmtiles as data null, and
+ // maplibre-gl 5.24.1 then never settles that tile (util/image_request.ts calls neither onSuccess nor onError), so the map
+ // never goes idle (found 2026-12-07 baking z7 over the North Sea). Answer it with one flat sea-level terrarium tile
+ // (rgb 128,0,0 = 0 m); the water layer draws over it, so the look is unchanged.
+ const flat = (async () => { const c = new OffscreenCanvas(512, 512), g = c.getContext('2d');
+   g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, 512, 512);
+   return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); })();
+ maplibregl.addProtocol('pmtiles', async (params, abort) => {
+   const r = await proto.tilev4(params, abort);
+   return r.data === null ? { data: await flat } : r; });
+ const base = location.origin + '/';
+ const style = await (await fetch('enm-style.json')).json();
+ // placeholders -> this server's stores
+ const store = { '{RELIEF}': q.get('relief') || 'relief-world.pmtiles', '{GROUND}': q.get('ground') || 'ground-world.pmtiles',
+                 '{AVIATION}': q.get('aviation') || 'aviation-world.pmtiles' };
+ for (const s of Object.values(style.sources)) if (store[s.url]) s.url = 'pmtiles://' + base + store[s.url];
+ document.getElementById('ref').textContent = style.metadata['enm:reference'];
+ document.getElementById('bot').textContent = style.metadata['enm:credits'].join('  |  ');
+ const map = new maplibregl.Map({ container: 'map', style, center: [+q.get('lon') || 13.3, +q.get('lat') || 47.6],
+   zoom: +q.get('z') || 7, attributionControl: false, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true } });
+ if (q.has('bare')) for (const id of ['top', 'bot']) document.getElementById(id).style.display = 'none';
+ else map.addControl(new maplibregl.ScaleControl({ unit: 'nautical' }), 'bottom-right');
+ window.map = map;
+ map.on('error', e => { (window.mapErrors = window.mapErrors || []).push(String(e.error && e.error.message || e)); });
+ map.once('idle', () => { window.mapReady = true; });
+})().catch(e => { (window.mapErrors = window.mapErrors || []).push('page: ' + e.message); window.mapReady = true; });
+</script></body></html>

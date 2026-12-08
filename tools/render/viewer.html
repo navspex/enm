@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>ENM viewer</title>
+<link rel="stylesheet" href="/maplibre-gl.css">
+<style>html,body,#m{margin:0;height:100%;width:100%}</style><div id="m"></div>
+<script src="/pmtiles.js"></script>
+<script type="module">
+import * as maplibregl from "/maplibre-gl.mjs";
+const q = new URLSearchParams(location.search);
+const proto = new pmtiles.Protocol();
+maplibregl.addProtocol("pmtiles", (params, abort) => {
+  // pmtiles:///file.pmtiles -> same-origin URL (HTTP range requests)
+  params.url = params.url.replace("pmtiles:///", "pmtiles://" + location.origin + "/");
+  return proto.tile(params, abort);
+});
+// the one ENM style (enm-style.json, from tools/make_style.py) unless ?style= names another; its {RELIEF} {GROUND} {AVIATION}
+// placeholders become this server's stores (?relief= ?ground= ?aviation= override the world file names)
+const style = await (await fetch(q.get("style") || "/enm-style.json")).json();
+const store = { "{RELIEF}": q.get("relief") || "relief-world.pmtiles", "{GROUND}": q.get("ground") || "ground-world.pmtiles",
+                "{AVIATION}": q.get("aviation") || "aviation-world.pmtiles" };
+for (const s of Object.values(style.sources)) {
+  if (store[s.url]) s.url = "pmtiles:///" + store[s.url];
+  s.url = s.url.replace("pmtiles:///", "pmtiles://" + location.origin + "/");
+}
+const map = new maplibregl.Map({ container: "m", style, center: [+q.get("lon"), +q.get("lat")], zoom: +q.get("z"), attributionControl: false, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true } });
+window.__done = false; window.__err = [];
+map.on("error", e => window.__err.push(String(e.error && e.error.message || e)));
+map.on("idle", () => { window.__done = true; });
+</script>

@@ -1,0 +1,1068 @@
+{
+ "version": 8,
+ "name": "ENM - Earth Nav Map (Austria look, approved by Dale 2026-12-07 12:49)",
+ "metadata": {
+  "enm:about": "The one ENM style. Sources are placeholders {RELIEF} {GROUND} {AVIATION}: each page swaps in its own PMTiles URL. Dates in enm:credits are filled by tools/make_style.py from build/manifest.json (G003: every source credited, with its date).",
+  "enm:reference": "REFERENCE ONLY · NOT FOR NAVIGATION",
+  "enm:credits": [
+   "Relief: Mapterhorn, Copernicus GLO-30 (© DLR e.V. 2010-2014, Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA) and national DEMs · data {relief}",
+   "Ground: © OpenStreetMap contributors, Protomaps · {ground}",
+   "Aviation: openAIP (CC BY-NC 4.0) · {openaip}, OurAirports · {ourairports}"
+  ]
+ },
+ "glyphs": "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+ "sources": {
+  "dem": {
+   "type": "raster-dem",
+   "url": "{RELIEF}",
+   "encoding": "terrarium",
+   "tileSize": 512,
+   "attribution": "Mapterhorn, Copernicus GLO-30"
+  },
+  "g": {
+   "type": "vector",
+   "url": "{GROUND}",
+   "attribution": "© OpenStreetMap contributors, Protomaps"
+  },
+  "av": {
+   "type": "vector",
+   "url": "{AVIATION}",
+   "attribution": "openAIP (CC BY-NC 4.0), OurAirports"
+  }
+ },
+ "layers": [
+  {
+   "id": "paper",
+   "type": "background",
+   "paint": {
+    "background-color": "#eef0e2"
+   }
+  },
+  {
+   "id": "tint",
+   "type": "color-relief",
+   "source": "dem",
+   "paint": {
+    "color-relief-opacity": 0.9,
+    "color-relief-color": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "elevation"
+     ],
+     0,
+     "#bcd6a8",
+     300,
+     "#cfe0b0",
+     600,
+     "#e3e6bd",
+     900,
+     "#efe5bf",
+     1300,
+     "#ead2a2",
+     1800,
+     "#ddbd91",
+     2300,
+     "#cfae8c",
+     2800,
+     "#ddd2c8",
+     3300,
+     "#f4f1ee",
+     3800,
+     "#ffffff"
+    ]
+   }
+  },
+  {
+   "id": "shade",
+   "type": "hillshade",
+   "source": "dem",
+   "paint": {
+    "hillshade-exaggeration": 0.55,
+    "hillshade-shadow-color": "#4a3c30",
+    "hillshade-highlight-color": "#ffffff",
+    "hillshade-accent-color": "#6b5a48"
+   }
+  },
+  {
+   "id": "glacier",
+   "type": "fill",
+   "source": "g",
+   "source-layer": "landuse",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "glacier"
+   ],
+   "paint": {
+    "fill-color": "#ffffff",
+    "fill-opacity": 0.75
+   }
+  },
+  {
+   "id": "urban",
+   "type": "fill",
+   "source": "g",
+   "source-layer": "landuse",
+   "minzoom": 8,
+   "filter": [
+    "in",
+    [
+     "get",
+     "kind"
+    ],
+    [
+     "literal",
+     [
+      "residential",
+      "industrial",
+      "commercial",
+      "retail"
+     ]
+    ]
+   ],
+   "paint": {
+    "fill-color": "#f4d76b",
+    "fill-opacity": 0.75
+   }
+  },
+  {
+   "id": "water",
+   "type": "fill",
+   "source": "g",
+   "source-layer": "water",
+   "filter": [
+    "==",
+    [
+     "geometry-type"
+    ],
+    "Polygon"
+   ],
+   "paint": {
+    "fill-color": "#9cc8e4",
+    "fill-outline-color": "#4f8fc0"
+   }
+  },
+  {
+   "id": "rivers",
+   "type": "line",
+   "source": "g",
+   "source-layer": "water",
+   "filter": [
+    "==",
+    [
+     "geometry-type"
+    ],
+    "LineString"
+   ],
+   "paint": {
+    "line-color": "#4f8fc0",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.4,
+     12,
+     1.4
+    ]
+   }
+  },
+  {
+   "id": "roads",
+   "type": "line",
+   "source": "g",
+   "source-layer": "roads",
+   "filter": [
+    "in",
+    [
+     "get",
+     "kind"
+    ],
+    [
+     "literal",
+     [
+      "highway",
+      "major_road"
+     ]
+    ]
+   ],
+   "paint": {
+    "line-color": [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     "highway",
+     "#9b4f45",
+     "#8d7a68"
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     [
+      "match",
+      [
+       "get",
+       "kind"
+      ],
+      "highway",
+      0.9,
+      0.3
+     ],
+     12,
+     [
+      "match",
+      [
+       "get",
+       "kind"
+      ],
+      "highway",
+      2.2,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "border",
+   "type": "line",
+   "source": "g",
+   "source-layer": "boundaries",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "country"
+   ],
+   "paint": {
+    "line-color": "#5d4a7a",
+    "line-width": 1.6,
+    "line-dasharray": [
+     6,
+     2,
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "asp-other",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "minzoom": 9,
+   "filter": [
+    "all",
+    [
+     "!",
+     [
+      "in",
+      [
+       "get",
+       "kind"
+      ],
+      [
+       "literal",
+       [
+        "R",
+        "D",
+        "P",
+        "CTR"
+       ]
+      ]
+     ]
+    ],
+    [
+     "!",
+     [
+      "in",
+      [
+       "coalesce",
+       [
+        "get",
+        "cls"
+       ],
+       ""
+      ],
+      [
+       "literal",
+       [
+        "B",
+        "C",
+        "D",
+        "E"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "paint": {
+    "line-color": "#6f6f6f",
+    "line-width": 0.8,
+    "line-dasharray": [
+     2,
+     2
+    ],
+    "line-opacity": 0.7
+   }
+  },
+  {
+   "id": "asp-rdp",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "filter": [
+    "in",
+    [
+     "get",
+     "kind"
+    ],
+    [
+     "literal",
+     [
+      "R",
+      "D",
+      "P"
+     ]
+    ]
+   ],
+   "paint": {
+    "line-color": "#b8483a",
+    "line-width": 1.6,
+    "line-dasharray": [
+     4,
+     2
+    ]
+   }
+  },
+  {
+   "id": "asp-e",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "minzoom": 6,
+   "filter": [
+    "all",
+    [
+     "!=",
+     [
+      "get",
+      "kind"
+     ],
+     "CTR"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "cls"
+     ],
+     "E"
+    ]
+   ],
+   "paint": {
+    "line-color": "#a8327a",
+    "line-width": 3,
+    "line-opacity": 0.25,
+    "line-offset": 1.5
+   }
+  },
+  {
+   "id": "asp-d",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "filter": [
+    "all",
+    [
+     "!=",
+     [
+      "get",
+      "kind"
+     ],
+     "CTR"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "cls"
+     ],
+     "D"
+    ]
+   ],
+   "paint": {
+    "line-color": "#2459a6",
+    "line-width": 1.4
+   }
+  },
+  {
+   "id": "asp-c",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "filter": [
+    "all",
+    [
+     "!=",
+     [
+      "get",
+      "kind"
+     ],
+     "CTR"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "cls"
+     ],
+     "C"
+    ]
+   ],
+   "paint": {
+    "line-color": "#a8327a",
+    "line-width": 2
+   }
+  },
+  {
+   "id": "asp-b",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "filter": [
+    "all",
+    [
+     "!=",
+     [
+      "get",
+      "kind"
+     ],
+     "CTR"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "cls"
+     ],
+     "B"
+    ]
+   ],
+   "paint": {
+    "line-color": "#2459a6",
+    "line-width": 2.6
+   }
+  },
+  {
+   "id": "ctr-fill",
+   "type": "fill",
+   "source": "av",
+   "source-layer": "airspace",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "CTR"
+   ],
+   "paint": {
+    "fill-color": "#2459a6",
+    "fill-opacity": 0.06
+   }
+  },
+  {
+   "id": "ctr",
+   "type": "line",
+   "source": "av",
+   "source-layer": "airspace",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "CTR"
+   ],
+   "paint": {
+    "line-color": "#2459a6",
+    "line-width": 2,
+    "line-dasharray": [
+     3,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "asp-label",
+   "type": "symbol",
+   "source": "av",
+   "source-layer": "airspace",
+   "minzoom": 8.5,
+   "filter": [
+    "any",
+    [
+     "in",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "literal",
+      [
+       "CTR",
+       "TMA",
+       "CTA",
+       "R",
+       "D",
+       "P"
+      ]
+     ]
+    ],
+    [
+     "in",
+     [
+      "coalesce",
+      [
+       "get",
+       "cls"
+      ],
+      ""
+     ],
+     [
+      "literal",
+      [
+       "B",
+       "C",
+       "D"
+      ]
+     ]
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "concat",
+     [
+      "get",
+      "kind"
+     ],
+     " ",
+     [
+      "coalesce",
+      [
+       "get",
+       "cls"
+      ],
+      ""
+     ],
+     "\n",
+     [
+      "concat",
+      [
+       "coalesce",
+       [
+        "get",
+        "upper"
+       ],
+       ""
+      ],
+      "\n",
+      [
+       "coalesce",
+       [
+        "get",
+        "lower"
+       ],
+       ""
+      ]
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": 10.5
+   },
+   "paint": {
+    "text-color": [
+     "match",
+     [
+      "get",
+      "cls"
+     ],
+     "C",
+     "#a8327a",
+     "E",
+     "#a8327a",
+     [
+      "match",
+      [
+       "get",
+       "kind"
+      ],
+      [
+       "R",
+       "D",
+       "P"
+      ],
+      "#b8483a",
+      "#2459a6"
+     ]
+    ],
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   }
+  },
+  {
+   "id": "obst",
+   "type": "circle",
+   "source": "av",
+   "source-layer": "obstacles",
+   "minzoom": 9,
+   "paint": {
+    "circle-radius": 2.2,
+    "circle-color": "#2b2b2b",
+    "circle-stroke-color": "#fff",
+    "circle-stroke-width": 0.6
+   }
+  },
+  {
+   "id": "obst-lbl",
+   "type": "symbol",
+   "source": "av",
+   "source-layer": "obstacles",
+   "minzoom": 11,
+   "layout": {
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "elev_ft"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 9,
+    "text-offset": [
+     0,
+     0.9
+    ]
+   },
+   "paint": {
+    "text-color": "#2b2b2b",
+    "text-halo-color": "#fff",
+    "text-halo-width": 1
+   }
+  },
+  {
+   "id": "rpp",
+   "type": "circle",
+   "source": "av",
+   "source-layer": "reporting",
+   "minzoom": 9.5,
+   "paint": {
+    "circle-radius": 3.5,
+    "circle-color": [
+     "case",
+     [
+      "==",
+      [
+       "get",
+       "compulsory"
+      ],
+      1
+     ],
+     "#a8327a",
+     "#ffffff"
+    ],
+    "circle-stroke-color": "#a8327a",
+    "circle-stroke-width": 1.2
+   }
+  },
+  {
+   "id": "rpp-lbl",
+   "type": "symbol",
+   "source": "av",
+   "source-layer": "reporting",
+   "minzoom": 10.5,
+   "layout": {
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 9.5,
+    "text-offset": [
+     0,
+     1
+    ],
+    "text-anchor": "top"
+   },
+   "paint": {
+    "text-color": "#a8327a",
+    "text-halo-color": "#fff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "nav",
+   "type": "circle",
+   "source": "av",
+   "source-layer": "navaids",
+   "paint": {
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     3,
+     11,
+     7
+    ],
+    "circle-color": "#ffffff",
+    "circle-stroke-color": "#2459a6",
+    "circle-stroke-width": 2
+   }
+  },
+  {
+   "id": "nav-lbl",
+   "type": "symbol",
+   "source": "av",
+   "source-layer": "navaids",
+   "minzoom": 8,
+   "layout": {
+    "text-field": [
+     "concat",
+     [
+      "get",
+      "name"
+     ],
+     "\n",
+     [
+      "get",
+      "kind"
+     ],
+     " ",
+     [
+      "coalesce",
+      [
+       "get",
+       "freq"
+      ],
+      ""
+     ],
+     " ",
+     [
+      "get",
+      "ident"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-anchor": "top"
+   },
+   "paint": {
+    "text-color": "#2459a6",
+    "text-halo-color": "#fff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "heli",
+   "type": "symbol",
+   "source": "av",
+   "source-layer": "airports",
+   "minzoom": 10.5,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "heliport"
+   ],
+   "layout": {
+    "text-field": "H",
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": 11
+   },
+   "paint": {
+    "text-color": "#a8327a",
+    "text-halo-color": "#fff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "apt",
+   "type": "circle",
+   "source": "av",
+   "source-layer": "airports",
+   "filter": [
+    "!",
+    [
+     "in",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "literal",
+      [
+       "heliport",
+       "closed"
+      ]
+     ]
+    ]
+   ],
+   "paint": {
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     [
+      "match",
+      [
+       "get",
+       "kind"
+      ],
+      "airport",
+      4.5,
+      2.5
+     ],
+     11,
+     [
+      "match",
+      [
+       "get",
+       "kind"
+      ],
+      "airport",
+      9,
+      6
+     ]
+    ],
+    "circle-color": [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     "airport",
+     "#2459a6",
+     "military",
+     "#666",
+     "#a8327a"
+    ],
+    "circle-stroke-color": "#fff",
+    "circle-stroke-width": 1.5
+   }
+  },
+  {
+   "id": "apt-lbl",
+   "type": "symbol",
+   "source": "av",
+   "source-layer": "airports",
+   "filter": [
+    "any",
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "airport"
+    ],
+    [
+     "all",
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      9
+     ],
+     [
+      "!",
+      [
+       "in",
+       [
+        "get",
+        "kind"
+       ],
+       [
+        "literal",
+        [
+         "heliport",
+         "closed"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "concat",
+     [
+      "upcase",
+      [
+       "get",
+       "name"
+      ]
+     ],
+     [
+      "case",
+      [
+       "has",
+       "ident"
+      ],
+      [
+       "concat",
+       " (",
+       [
+        "get",
+        "ident"
+       ],
+       ")"
+      ],
+      ""
+     ],
+     "\n",
+     [
+      "to-string",
+      [
+       "coalesce",
+       [
+        "get",
+        "elev_ft"
+       ],
+       ""
+      ]
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     9.5,
+     11,
+     12
+    ],
+    "text-offset": [
+     0,
+     1.2
+    ],
+    "text-anchor": "top"
+   },
+   "paint": {
+    "text-color": [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     "airport",
+     "#2459a6",
+     "#a8327a"
+    ],
+    "text-halo-color": "#fff",
+    "text-halo-width": 1.6
+   }
+  },
+  {
+   "id": "places",
+   "type": "symbol",
+   "source": "g",
+   "source-layer": "places",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "locality"
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     10,
+     12,
+     13
+    ]
+   },
+   "paint": {
+    "text-color": "#3a3a3a",
+    "text-halo-color": "rgba(255,255,255,.85)",
+    "text-halo-width": 1.3
+   }
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+# tools.lock -- the tool versions that built ENM (runbook ENM-RUNBOOK-WORLD section 7 item 3); read live on the Mac 2026-12-07.
+# A rebuild with other versions is a new build: update this file in the same commit. JS packages: tools/render/package-lock.json.
+pmtiles        1.31.2     Homebrew (go-pmtiles)
+tippecanoe     2.79.0     Homebrew (felt)
+python3        3.13.16    python.org (no third-party packages)
+node           26.12.0
+maplibre-gl    5.24.1     npm, tools/render
+pmtiles-js     4.5.0      npm, tools/render
+puppeteer-core 26.0.0     npm, tools/render
+google-chrome  158.0.8127.89  (headless renderer)
+# sources of one build: Mapterhorn planet.pmtiles (Last-Modified 2026-09-11), Protomaps build 20261206 -- hashes in build/manifest.json
