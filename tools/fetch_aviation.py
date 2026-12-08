@@ -35,6 +35,7 @@ def links(threads=8):
     """Every country export link on the exports page. The page count is read from page 1 (`totalPages`): it was a fixed
     104 until 2026-12-07, when the list had grown to 206 pages and every country after "ms" was silently left out."""
     def page(n):
+        """The text of exports page n."""
         return get(f"https://www.openaip.net/data/exports?page={n}")[0].decode("utf8", "replace")
     first = page(1)
     pages = int(re.search(r"totalPages\D{0,4}(\d+)", first).group(1))
@@ -51,6 +52,7 @@ def links(threads=8):
 
 
 def main(outdir, only=None, threads=8):
+    """Fetch every (or the named) country's openAIP files and OurAirports into OUTDIR; a file the server refuses is logged SKIPPED."""
     out = Path(outdir)
     (out / "openaip").mkdir(parents=True, exist_ok=True)
     (out / "ourairports").mkdir(parents=True, exist_ok=True)

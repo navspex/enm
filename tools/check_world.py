@@ -24,6 +24,7 @@ def main(build):
     lines, bad = [], 0
 
     def check(ok, text):
+        """Record one PASS/FAIL line; a FAIL counts toward the exit code."""
         nonlocal bad
         bad += not ok
         lines.append(f"{'PASS' if ok else 'FAIL'}  {text}")
