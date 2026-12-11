@@ -1,5 +1,6 @@
 // server.js -- ENM trial: tiny static file server with HTTP Range support (PMTiles reads byte ranges).
-// Serves the trial folder (one level up) on 127.0.0.1:8765. Local only; stopped by render.js when done.
+// Serves the trial folder (one level up) on 127.0.0.1:8765, or on the port given (0 = any free port: bakers running side by
+// side each take their own; read it from server.address().port). Local only; stopped by render.js when done.
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -19,5 +20,5 @@ function serve(req, res) {
   fs.createReadStream(p).pipe(res);
 }
 
-module.exports = () => new Promise(ok => { const s = http.createServer(serve).listen(8765, '127.0.0.1', () => ok(s)); });
+module.exports = (port = 8765) => new Promise(ok => { const s = http.createServer(serve).listen(port, '127.0.0.1', () => ok(s)); });
 if (require.main === module) module.exports().then(() => console.log('serving', ROOT, 'on :8765'));

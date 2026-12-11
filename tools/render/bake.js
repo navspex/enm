@@ -1,8 +1,10 @@
 // bake.js -- ENM picture tiles for AvioVista: the one ENM style drawn into 512 px WebP tiles, z/x/y.webp in OUTDIR
 // (runbook ENM-RUNBOOK-WORLD S6). Headless Chrome draws a block of 4 x 4 tiles at a time with a 256 px margin, then cuts it out of the
 // map's own picture, so labels inside a block are placed once and agree across its tile edges; 16 tiles per draw also makes it ~16x faster.
-// Usage (from BUILD): node web/bake.js W,S,E,N ZMIN ZMAX OUTDIR [QUALITY=85]   Prints tiles, seconds and seconds per tile.
-// Pack the folder with tools/pack_tiles.py. Reuses server.js (:8765) and map.html?bare=1.
+// Usage (from BUILD): node web/bake.js W,S,E,N ZMIN ZMAX OUTDIR [QUALITY=85] [STYLE=enm-style.json]   Prints tiles, seconds and
+// seconds per tile. STYLE enm-style-bake.json = the base pictures, no text, no aviation (runbook ENM-RUNBOOK-ONE-FORMAT O1).
+// Pack the folder with tools/pack_tiles.py. Reuses server.js (on a free port of its own, so several bakers can run at once)
+// and map.html?bare=1.
 // World edges: the map will not scroll past the top or bottom of the world, so near the poles it shifts the view; each block is
 // therefore cut where the map itself places the block's corner (map.project), not at a fixed margin. At zoom 0-2 the whole world
 // is smaller than one view, so it is drawn at its own size. A block whose tiles all exist is skipped, so a stopped run resumes.
@@ -11,7 +13,7 @@ const startServer = require('./server');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const T = 512, B = 4, M = 256, VIEW = B * T + 2 * M;
 
-const [bboxArg, zminArg, zmaxArg, outArg, qArg] = process.argv.slice(2);
+const [bboxArg, zminArg, zmaxArg, outArg, qArg, styleArg] = process.argv.slice(2);
 const [W, S, E, N] = bboxArg.split(',').map(Number);
 const OUT = path.resolve(outArg), QUALITY = +(qArg || 85);
 
@@ -36,14 +38,14 @@ function cut(corners, T, q) {
 }
 
 (async () => {
-  const server = await startServer();
+  const server = await startServer(0), port = server.address().port;
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new',
     args: ['--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const t0 = Date.now(); let tiles = 0;
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: VIEW, height: VIEW, deviceScaleFactor: 1 });
-    await page.goto(`http://127.0.0.1:8765/web/map.html?bare=1&lon=${(W + E) / 2}&lat=${(S + N) / 2}&z=${zminArg}`, { waitUntil: 'load' });
+    await page.goto(`http://127.0.0.1:${port}/web/map.html?bare=1&style=${styleArg || 'enm-style.json'}&lon=${(W + E) / 2}&lat=${(S + N) / 2}&z=${zminArg}`, { waitUntil: 'load' });
     await page.waitForFunction('window.mapReady === true', { timeout: 180000 });
     for (let z = +zminArg; z <= +zmaxArg; z++) {
       const x0 = tx(W, z), x1 = tx(E, z), y0 = ty(N, z), y1 = ty(S, z), n = 2 ** z, small = n <= B;

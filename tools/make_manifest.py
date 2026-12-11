@@ -4,7 +4,8 @@
 Why (runbook ENM-RUNBOOK-WORLD section 7 item 2): downloaded inputs are volatile; the hash proves which bytes a build used,
 and the dates on the map (tools/make_style.py) are read from this one record, so provenance and display cannot drift apart.
 Inputs: the relief and ground extracts (URL given; date = the planet file's Last-Modified, read live) and every file the
-aviation fetch wrote (src/manifest.json carries its date; the openAIP URL pattern is fixed).
+aviation fetch wrote (src/manifest.json carries its date; the openAIP URL pattern is fixed; an OpenFlightMaps region file
+is named by its AIRAC cycle there, tools/ofm.py).
 Usage: make_manifest.py BUILDDIR RELIEF_URL GROUND_URL
 """
 import hashlib, json, subprocess, sys
@@ -13,6 +14,7 @@ from pathlib import Path
 
 OPENAIP = 'https://s3.openaip.net/openaip-system-exports/'
 OURAIRPORTS = 'https://davidmegginson.github.io/ourairports-data/'
+OFM = 'https://snapshots.openflightmaps.org/live/{cyc}/ofmx/{r}/latest/isolated/ofmx_{f}.ofmx'
 
 
 def sha256(path):
@@ -48,8 +50,10 @@ def main(build, relief_url, ground_url):
             inputs[f'src/{key}'] = {'error': m['error']}
             continue
         p = b / 'src' / key
-        base = OPENAIP if key.startswith('openaip/') else OURAIRPORTS
-        inputs[f'src/{key}'] = {'url': base + key.split('/', 1)[1], 'date': day(m.get('date')), 'bytes': p.stat().st_size,
+        name = key.split('/', 1)[1]
+        url = (OFM.format(cyc=m.get('airac', ''), r=name[:-5], f=name[:2]) if key.startswith('ofm/') else
+               (OPENAIP if key.startswith('openaip/') else OURAIRPORTS) + name)
+        inputs[f'src/{key}'] = {'url': url, 'date': day(m.get('date')), 'bytes': p.stat().st_size,
                                 'sha256': sha256(p)}
     (b / 'build').mkdir(exist_ok=True)
     (b / 'build' / 'manifest.json').write_text(json.dumps(inputs, indent=1) + '\n')

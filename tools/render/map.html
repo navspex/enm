@@ -3,6 +3,10 @@
      (enm-style.json beside this page, made by tools/make_style.py; the Austria look Dale approved 2026-12-07 12:49).
      The top bar ("REFERENCE ONLY") and the credit bar are read from the style's metadata, never typed here (G003).
      URL: ?lat=&lon=&z=&title=  optional &relief=&ground=&aviation= (store file names, default *-world.pmtiles);
+     &style= the style file beside this page (default enm-style.json; bake.js passes enm-style-bake.json);
+     &base=<pictures .pmtiles> draws the baked base pictures (512 px raster) instead of relief + ground, and &overlay=<vector
+     .pmtiles> adds on top the style's text and aviation layers read from that one file (runbook ENM-RUNBOOK-ONE-FORMAT O4-O5);
+     a base tile the file lacks is drawn red, so a gap shows;
      &bare=1 hides the bars and the scale (picture tiles: bake.js; the app shows the credits itself).
      Sets window.mapReady when drawn; map errors collect in window.mapErrors. -->
 <html><head><meta charset="utf-8">
@@ -34,13 +38,26 @@
    return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); })();
  maplibregl.addProtocol('pmtiles', async (params, abort) => {
    const r = await proto.tilev4(params, abort);
+   if (r.data === null && q.has('base') && params.url.includes(q.get('base'))) return { data: await red };
    return r.data === null ? { data: await flat } : r; });
+ const red = (async () => { const c = new OffscreenCanvas(512, 512), g = c.getContext('2d');
+   g.fillStyle = 'rgb(255,0,0)'; g.fillRect(0, 0, 512, 512);
+   return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); })();
  const base = location.origin + '/';
- const style = await (await fetch('enm-style.json')).json();
+ const style = await (await fetch(q.get('style') || 'enm-style.json')).json();
  // placeholders -> this server's stores
  const store = { '{RELIEF}': q.get('relief') || 'relief-world.pmtiles', '{GROUND}': q.get('ground') || 'ground-world.pmtiles',
                  '{AVIATION}': q.get('aviation') || 'aviation-world.pmtiles' };
  for (const s of Object.values(style.sources)) if (store[s.url]) s.url = 'pmtiles://' + base + store[s.url];
+ if (q.has('base')) {          // the two shipped files: base pictures + (optional) overlay carrying aviation and town names
+   const keep = style.layers.filter(l => l.type === 'symbol' || (l.source && style.sources[l.source].url.endsWith(store['{AVIATION}'])));
+   style.sources = { base: { type: 'raster', url: 'pmtiles://' + base + q.get('base'), tileSize: 512 } };
+   style.layers = [{ id: 'base', type: 'raster', source: 'base' }];
+   if (q.has('overlay')) {
+     style.sources.ov = { type: 'vector', url: 'pmtiles://' + base + q.get('overlay') };
+     style.layers.push(...keep.map(l => ({ ...l, source: 'ov' })));
+   }
+ }
  document.getElementById('ref').textContent = style.metadata['enm:reference'];
  document.getElementById('bot').textContent = style.metadata['enm:credits'].join('  |  ');
  const map = new maplibregl.Map({ container: 'map', style, center: [+q.get('lon') || 13.3, +q.get('lat') || 47.6],

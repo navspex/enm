@@ -2,12 +2,12 @@
  "version": 8,
  "name": "ENM - Earth Nav Map (Austria look, approved by Dale 2026-12-07 12:49)",
  "metadata": {
-  "enm:about": "The one ENM style. Sources are placeholders {RELIEF} {GROUND} {AVIATION}: each page swaps in its own PMTiles URL. Dates in enm:credits are filled by tools/make_style.py from build/manifest.json (G003: every source credited, with its date).",
+  "enm:about": "The one ENM style. Sources are placeholders {RELIEF} {GROUND} {AVIATION}: each page swaps in its own PMTiles URL. Dates in enm:credits are filled by tools/make_style.py from build/manifest.json (G003: every source credited, with its date). Town names (places) sit under the aviation labels, so an airport's name is placed before a town's (ENM-HOMOGENIZE LEFT 2: O'Hare, Anchorage and Cape Town lost theirs to towns at zoom 8-8.5). Airport names are placed by rank (1 large airport first), so Anchorage is named before Lake Hood beside it.",
   "enm:reference": "REFERENCE ONLY · NOT FOR NAVIGATION",
   "enm:credits": [
    "Relief: Mapterhorn, Copernicus GLO-30 (© DLR e.V. 2010-2014, Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA) and national DEMs · data {relief}",
    "Ground: © OpenStreetMap contributors, Protomaps · {ground}",
-   "Aviation: openAIP (CC BY-NC 4.0) · {openaip}, OurAirports · {ourairports}"
+   "Aviation: open flightmaps (OFMA) · {ofm}, openAIP (CC BY-NC 4.0) · {openaip}, OurAirports · {ourairports}"
   ]
  },
  "glyphs": "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
@@ -514,6 +514,54 @@
    }
   },
   {
+   "id": "places",
+   "type": "symbol",
+   "source": "g",
+   "source-layer": "places",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "locality"
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     10,
+     12,
+     13
+    ]
+   },
+   "paint": {
+    "text-color": "#3a3a3a",
+    "text-halo-color": "rgba(255,255,255,.85)",
+    "text-halo-width": 1.3
+   }
+  },
+  {
    "id": "asp-label",
    "type": "symbol",
    "source": "av",
@@ -999,7 +1047,15 @@
      0,
      1.2
     ],
-    "text-anchor": "top"
+    "text-anchor": "top",
+    "symbol-sort-key": [
+     "coalesce",
+     [
+      "get",
+      "rank"
+     ],
+     3
+    ]
    },
    "paint": {
     "text-color": [
@@ -1014,54 +1070,6 @@
     ],
     "text-halo-color": "#fff",
     "text-halo-width": 1.6
-   }
-  },
-  {
-   "id": "places",
-   "type": "symbol",
-   "source": "g",
-   "source-layer": "places",
-   "filter": [
-    "==",
-    [
-     "get",
-     "kind"
-    ],
-    "locality"
-   ],
-   "layout": {
-    "text-field": [
-     "coalesce",
-     [
-      "get",
-      "name:en"
-     ],
-     [
-      "get",
-      "name"
-     ]
-    ],
-    "text-font": [
-     "Noto Sans Regular"
-    ],
-    "text-size": [
-     "interpolate",
-     [
-      "linear"
-     ],
-     [
-      "zoom"
-     ],
-     6,
-     10,
-     12,
-     13
-    ]
-   },
-   "paint": {
-    "text-color": "#3a3a3a",
-    "text-halo-color": "rgba(255,255,255,.85)",
-    "text-halo-width": 1.3
    }
   }
  ]

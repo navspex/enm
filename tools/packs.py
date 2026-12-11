@@ -7,9 +7,13 @@ A pack is one zoom-5 map square (11.25 degrees of longitude; ~1,000 km across at
 sea (every zoom-6 tile inside is the plain sea tile of the built-in world map) get no pack.
 Each pack: bake.js draws it into its own tile folder, pack_tiles.py packs it, `pmtiles verify` checks it, the folder is
 deleted. A pack that already exists is skipped, so a stopped run resumes. One line per pack goes to shots/packs-table.txt.
-Usage: packs.py BUILDDIR [x,y x,y ...]   (no squares given = every square with land or aviation, in the order listed)
+Usage: packs.py BUILDDIR [--style bake] [--jobs N] [--out DIR] [x,y x,y ...]   (no squares given = every square with land or
+aviation, in the order listed). --style bake draws the base pictures (web/enm-style-bake.json: no text, no aviation; runbook
+ENM-RUNBOOK-ONE-FORMAT O1-O3); --jobs N runs N bakers side by side; --out puts the packs in BUILD/DIR (default packs) and the
+table in shots/DIR-table.txt. A progress line with % and a measured ETA every 50 packs.
 """
-import math, struct, subprocess, sys, time
+import math, struct, subprocess, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 from pathlib import Path
 import tile_stats as ts
@@ -53,31 +57,59 @@ def label(x, y):
     return f'{ns(s)}-{ns(nn)[1:]} {ew(w)}-{ew(e)[1:]}'
 
 
-def main(build, picks):
-    """Bake, pack and verify each pack not yet built; append its line to the pack table."""
+def args(argv):
+    """BUILDDIR, then --style bake / --jobs N / --out DIR in any order, then squares x,y."""
+    build, opt, picks, it = argv[0], {'--style': '', '--jobs': '1', '--out': 'packs'}, [], iter(argv[1:])
+    for a in it:
+        if a in opt:
+            opt[a] = next(it)
+        else:
+            picks.append(a)
+    style = {'': 'enm-style.json', 'bake': 'enm-style-bake.json'}[opt['--style']]
+    return build, style, int(opt['--jobs']), opt['--out'].rstrip('/'), picks
+
+
+def main(argv):
+    """Bake, pack and verify each pack not yet built (N at a time); append its line to the pack table; report progress."""
+    build, style, jobs, outdir, picks = args(argv)
     build = Path(build)
     todo = [tuple(map(int, p.split(','))) for p in picks] or squares(build / 'pictures-world.pmtiles')
-    (build / 'packs').mkdir(exist_ok=True)
-    table = build / 'shots' / 'packs-table.txt'
+    (build / outdir).mkdir(exist_ok=True)
+    table = build / 'shots' / f'{outdir}-table.txt'
     if not table.exists():
         table.write_text('pack (zoom-5 square x,y)  area             tiles     MB  minutes\n')
-    print(f'{len(todo)} packs to check', flush=True)
-    for i, (x, y) in enumerate(todo, 1):
-        out = build / 'packs' / f'enm-pack-{Z}-{x}-{y}.pmtiles'
-        if out.exists():
-            continue
+    left = [(x, y) for x, y in todo if not (build / outdir / f'enm-pack-{Z}-{x}-{y}.pmtiles').exists()]
+    print(f'{len(todo)} packs, {len(left)} to bake, {jobs} at a time, style {style}', flush=True)
+    lock, done, t_run = threading.Lock(), [0], time.time()
+
+    def one(xy):
+        """One pack: bake into its own folder, pack, verify, drop the folder, write its table line."""
+        x, y = xy
+        out = build / outdir / f'enm-pack-{Z}-{x}-{y}.pmtiles'
         t0, tmp = time.time(), build / f'pics-pack-{x}-{y}'
-        subprocess.run(['node', 'web/bake.js', bbox(x, y), '7', '11', str(tmp)], cwd=build, check=True, capture_output=True)
+        subprocess.run(['node', 'web/bake.js', bbox(x, y), '7', '11', str(tmp), '85', style], cwd=build, check=True,
+                       capture_output=True)
         subprocess.run([sys.executable, '-I', str(Path(__file__).parent / 'pack_tiles.py'), str(tmp), str(out),
                         f'ENM pack {label(x, y)} z7-11'], check=True, capture_output=True)
         subprocess.run(['pmtiles', 'verify', str(out)], check=True, capture_output=True)
         subprocess.run(['rm', '-rf', str(tmp)], check=True)
         n = sum(d['tiles'] for d in ts.stats(out).values())
         line = f'{x},{y}'.ljust(26) + f'{label(x, y):17}{n:6} {out.stat().st_size / 1e6:6.0f} {(time.time() - t0) / 60:8.1f}'
-        with table.open('a') as f:
-            f.write(line + '\n')
-        print(f'[{i}/{len(todo)}] {line}', flush=True)
+        with lock:
+            with table.open('a') as f:
+                f.write(line + '\n')
+            done[0] += 1
+            k = done[0]
+            print(f'[{k}/{len(left)}] {line}', flush=True)
+            if k % 50 == 0 or k == len(left):
+                m = (time.time() - t_run) / 60
+                print(f'PROGRESS {k}/{len(left)} ({100 * k / len(left):.0f}%), {m:.0f} min so far, '
+                      f'ETA {m / k * (len(left) - k):.0f} min, {k * 5456 / m:.0f} tiles/min', flush=True)
+
+    with ThreadPoolExecutor(jobs) as pool:
+        for f in [pool.submit(one, xy) for xy in left]:
+            f.result()
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2:])
+    main(sys.argv[1:])
